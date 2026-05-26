@@ -1,0 +1,17 @@
+{
+  "name": "X Edge Lab",
+  "short_name": "XEL",
+  "description": "Quick post draft scorer for finding the next best move.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
