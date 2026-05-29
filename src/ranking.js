@@ -291,6 +291,11 @@ function analyzePost({ text, audienceKey, objectiveKey, hasMedia, hasPremium, li
     ...clean.matchAll(/\b(?:model cheat sheet|cheat sheet|cheatsheet|spreadsheet|dashboard|debug view|tool|demo|repo|rubric|framework|map|calculator|template|guide|notebook|worksheet|checklist|screen|chart|table|report)\b/gi),
   ].map((match) => match[0]);
   const artifactName = artifactMatches[0] || (hasArtifact ? 'the artifact/object from the draft' : '');
+  const artifactLine = artifactName
+    ? lines.find((line) => line.toLowerCase().includes(artifactName.toLowerCase())) ||
+      lines.find((line) => /(?:^|\s)(?:i|we|our team|my team) (?:built|made|created|launched|published|wrote|shipped|designed)/i.test(line)) ||
+      ''
+    : '';
   const hasEverydayFriction =
     /\b(?:spending more time|remembering|keeping up|keep up|tracking|track|forgot|forget|forgetting|lost|hard to know|hard to tell|which model|model updates?|model changes?|actually using|using them|breaks?|problem|annoying|messy|can't tell|cannot tell|stopped trusting)\b/i.test(lower);
   const hasLivedRecognition =
@@ -662,6 +667,7 @@ function analyzePost({ text, audienceKey, objectiveKey, hasMedia, hasPremium, li
     pathTo90,
     mediaIdea,
     artifactName,
+    artifactLine,
     traits: { hasExternalLink, hasQuestion, hasSlop, hasAiTemplate, hasAbstractVoice, hasGroundedOpinion, hasConcreteDetail, hasFirsthandProof, hasTension, keywordStuffing, keywordStackLine, hasListicle, hasEngagementBait, hasArtifact, hasEverydayFriction, hasLivedRecognition },
   };
 }
@@ -718,6 +724,13 @@ function buildAiOptimizePrompt({
 - Format fit (${analysis.format.label}): ${Math.round(analysis.formatFit)}/100
 `
     : '';
+  const requiredFactsContext = analysis?.artifactName
+    ? `NON-NEGOTIABLE FACTS TO PRESERVE
+- Artifact: ${analysis.artifactName}
+${analysis.artifactLine ? `- Artifact sentence from the draft: "${analysis.artifactLine}"\n` : ''}- Every post variant must clearly mention ${analysis.artifactName}. If a variant drops ${analysis.artifactName}, it is invalid and must be rewritten before you answer.
+- The media idea must feature ${analysis.artifactName}. Do not suggest vague notes, bookmarks, update lists, or tracking lists unless that is the artifact named above.
+`
+    : '';
   const targetContext = `WHAT TO OPTIMIZE FOR
 - Recognition: the reader should immediately think, "I have that problem too."
 - Specificity: foreground the real object, artifact, observation, example, or mechanism.
@@ -753,13 +766,14 @@ CURRENT DRAFT
 ${text.trim()}
 """
 
-${diagnosisContext}${targetContext}${weakContext ? `${weakContext}\n\n` : ''}REWRITE RULES
+${requiredFactsContext ? `${requiredFactsContext}\n` : ''}${diagnosisContext}${targetContext}${weakContext ? `${weakContext}\n\n` : ''}REWRITE RULES
 - Preserve my facts, point of view, and technical meaning.
 - Do not invent numbers, companies, users, scenes, outcomes, or personal experience.
 - The first line should sound lived, plain, and recognizable. It does not need an aggressive hook word.
 - Prefer identity + recognition + artifact over hook + mechanism + proof + reply trigger.
 - If I built, made, wrote, launched, or found an artifact, make that the center of the story.
 - If the original names an artifact, do not return variants that only describe the problem and omit the artifact. That is a failed rewrite.
+- Do not replace a named artifact with a weaker proxy like "a running list", "notes", "bookmarks", or "tracking doc".
 - Use the simplest true sentence over the most optimized sentence.
 - Use only as many lines as the idea needs. Short is good, but do not force a template.
 - Use at most two natural ${audience.short} terms: ${audience.keywords.join(', ')}.
@@ -783,10 +797,10 @@ MANDATORY SELF-CHECK BEFORE FINAL
 Before returning, internally check each variant against recognition, specificity, conversation potential, and authenticity. If one still sounds like a post generator wrote it, revise it once more.
 
 Return exactly 3 variants:
-1. RECOGNITION: the plainest version that makes the reader see their own problem.
-2. ARTIFACT-FIRST: the version that foregrounds the real thing built, seen, made, or noticed. If an artifact is named, this variant must mention it directly. If no artifact exists, make it example-first.
-3. OPINION GAP: the sharpest version that still sounds human and avoids fake proof or bait.
-4. OPTIONAL MEDIA IDEA: one concrete visual I could attach, or "None needed".
+1. RECOGNITION: the plainest version that makes the reader see their own problem${analysis?.artifactName ? ` while still mentioning ${analysis.artifactName}` : ''}.
+2. ARTIFACT-FIRST: the version that foregrounds the real thing built, seen, made, or noticed. ${analysis?.artifactName ? `This variant must directly mention ${analysis.artifactName}.` : 'If no artifact exists, make it example-first.'}
+3. OPINION GAP: the sharpest version that still sounds human and avoids fake proof or bait${analysis?.artifactName ? ` while still mentioning ${analysis.artifactName}` : ''}.
+4. OPTIONAL MEDIA IDEA: one concrete visual I could attach${analysis?.artifactName ? ` featuring ${analysis.artifactName}` : ''}, or "None needed".
 
 Put only the post text under the variant labels. Put only one sentence under OPTIONAL MEDIA IDEA. Do not add analysis, explanations, or score guesses.`;
 }

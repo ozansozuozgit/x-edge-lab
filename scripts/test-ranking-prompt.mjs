@@ -94,6 +94,7 @@ for (const testCase of cases) {
   assert.match(prompt, /do not return variants that only describe the problem and omit the artifact/i, `${testCase.name}: missing dropped-artifact guardrail`);
   assert.match(prompt, /If an artifact was named, does every variant still mention it clearly/i, `${testCase.name}: missing artifact self-check`);
   assert.match(prompt, /Do not downgrade it to vague notes, bookmarks, or a tracking list/i, `${testCase.name}: missing media downgrade guardrail`);
+  assert.match(prompt, /Do not replace a named artifact with a weaker proxy/i, `${testCase.name}: missing proxy replacement guardrail`);
   assert.match(prompt, /Return exactly 3 variants/, `${testCase.name}: missing output contract`);
   assert.match(prompt, /ARTIFACT-FIRST/, `${testCase.name}: missing artifact-first variant`);
   assert.match(prompt, /OPTIONAL MEDIA IDEA/, `${testCase.name}: missing media suggestion contract`);
@@ -106,7 +107,10 @@ for (const testCase of cases) {
   assert.doesNotMatch(prompt, /first line must contain scorer-visible tension/i, `${testCase.name}: still forces scorer-visible tension`);
 
   if (originalAnalysis.artifactName) {
+    assert.match(prompt, /NON-NEGOTIABLE FACTS TO PRESERVE/, `${testCase.name}: missing required facts section`);
     assert.match(prompt, /Every variant must keep this artifact visible/i, `${testCase.name}: missing named-artifact preservation rule`);
+    assert.match(prompt, new RegExp(`Every post variant must clearly mention ${originalAnalysis.artifactName}`, 'i'), `${testCase.name}: missing per-variant artifact rule`);
+    assert.match(prompt, new RegExp(`media idea must feature ${originalAnalysis.artifactName}`, 'i'), `${testCase.name}: missing artifact media rule`);
   }
 
   assert.ok(
@@ -148,6 +152,7 @@ const livedShape = analyzePost({
 
 assert.ok(livedShape.traits.hasArtifact, 'sample draft should foreground an artifact');
 assert.equal(livedShape.artifactName, 'model cheat sheet', 'sample draft should extract the named artifact');
+assert.equal(livedShape.artifactLine, 'So I built a model cheat sheet.', 'sample draft should extract the artifact sentence');
 assert.ok(livedShape.traits.hasLivedRecognition, 'sample draft should read as lived recognition');
 assert.ok(livedShape.recognition > generatedShape.recognition, 'lived recognition should beat generic problem framing');
 assert.ok(livedShape.specificity > generatedShape.specificity, 'artifact-first draft should improve specificity');
