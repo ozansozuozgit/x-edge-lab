@@ -1763,7 +1763,7 @@ meter::-moz-meter-bar {
   font-size: 22px;
   font-weight: 800;
   line-height: 1;
-  letter-spacing: -0.03em;
+  letter-spacing: 0;
   font-variant-numeric: tabular-nums;
 }
 

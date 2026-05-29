@@ -15,62 +15,49 @@ const defaults = {
 
 const cases = [
   {
-    name: 'sample builders draft',
+    name: 'model cheat sheet',
     audienceKey: 'builders',
     objectiveKey: 'replies',
-    original: SAMPLE_POST,
-    rejectedRewrite: `The fastest part of most AI workflows is the part most likely to break.
+    original: `Something breaks when model changes become harder to track than the models themselves.
 
-One bad handoff from an agent can wipe out the speed gain you thought you got.
+A cheat sheet creates a tighter mechanism for evaluating AI model fit across use cases.`,
+    rewrite: `I realized I was spending more time remembering model updates than actually using them.
 
-The teams getting value from LLMs aren’t removing human judgment entirely.
-They’re building review loops, running evals, and being selective about where automation stops.`,
-    rewrite: `AI agents do not lose the speed gain while they work.
-
-They lose it at the handoff.
-
-One unreviewed step can send the work in the wrong direction, so keep review loops, evals, and clear stop conditions close.`,
+So I built a model cheat sheet.`,
   },
   {
-    name: 'devtools AI cadence',
+    name: 'devtools artifact',
     audienceKey: 'devtools',
     objectiveKey: 'bookmarks',
-    original: `Most devtools products promise to supercharge shipping.
+    original: `The problem is not debugging CI.
 
-The real unlock isn't more automation. It's better workflows.
+It is visibility across workflow failures.`,
+    rewrite: `I kept losing the exact CI failure after the logs moved.
 
-Thoughts?`,
-    rewrite: `We cut CI debug time after removing one noisy automation step.
-
-The useful signal was not speed.
-
-It was whether a developer could see exactly where the workflow handed off and failed.`,
+So I made a tiny debug view that shows the handoff, the failed step, and the retry path.`,
   },
   {
-    name: 'operator keyword stack',
+    name: 'operator observation',
     audienceKey: 'operators',
     objectiveKey: 'reposts',
-    original: `Growth is everything.
+    original: `Growth teams need better positioning.
 
-Launch positioning customer revenue moat.
-
-What is one thing you're doing?`,
-    rewrite: `We ran five customer calls before rewriting the launch page.
+The market rewards specificity, not generic claims.`,
+    rewrite: `I rewrote the launch page after five customer calls.
 
 The better claim was not bigger.
-
-It named the buyer, the switching pain, and the revenue leak they already cared about.`,
+It named the switching pain buyers were already describing.`,
   },
   {
-    name: 'frontend generic advice',
+    name: 'frontend lived detail',
     audienceKey: 'frontend',
     objectiveKey: 'profile',
     original: `React frontend UI component performance design system.
 
 Use this ultimate guide to supercharge your workflow.`,
-    rewrite: `We removed one React component prop before touching performance.
+    rewrite: `I removed one React prop before touching performance.
 
-The UI got easier to scan because the design system stopped exposing three ways to do the same action.`,
+The component got easier to scan because the design system stopped offering three ways to do the same action.`,
   },
 ];
 
@@ -95,47 +82,77 @@ for (const testCase of cases) {
     objectiveKey: testCase.objectiveKey,
   });
 
-  assert.match(prompt, /CURRENT DRAFT EDGE STATE/, `${testCase.name}: missing score context`);
-  assert.match(prompt, /TARGETS TO OPTIMIZE FOR/, `${testCase.name}: missing target context`);
-  assert.match(prompt, /Aim for Draft Edge >= (74|78|82)/, `${testCase.name}: missing score target`);
+  assert.match(prompt, /human reader psychology/, `${testCase.name}: missing reader psychology objective`);
+  assert.match(prompt, /READER DIAGNOSIS/, `${testCase.name}: missing reader diagnosis`);
+  assert.match(prompt, /Recognition/, `${testCase.name}: missing recognition signal`);
+  assert.match(prompt, /Specificity/, `${testCase.name}: missing specificity signal`);
+  assert.match(prompt, /Conversation Potential/, `${testCase.name}: missing conversation signal`);
+  assert.match(prompt, /Authenticity/, `${testCase.name}: missing authenticity signal`);
+  assert.match(prompt, /Damn, I have that problem too/, `${testCase.name}: missing recognition objective`);
   assert.match(prompt, /Do not invent numbers/, `${testCase.name}: missing anti-fabrication rule`);
-  assert.match(prompt, /MANDATORY SELF-CHECK BEFORE FINAL/, `${testCase.name}: missing self-check contract`);
-  assert.match(prompt, /The fastest part of most AI workflows/, `${testCase.name}: missing bad-shape guardrail`);
+  assert.match(prompt, /identity \+ recognition \+ artifact/, `${testCase.name}: missing identity/artifact direction`);
+  assert.match(prompt, /do not return variants that only describe the problem and omit the artifact/i, `${testCase.name}: missing dropped-artifact guardrail`);
+  assert.match(prompt, /If an artifact was named, does every variant still mention it clearly/i, `${testCase.name}: missing artifact self-check`);
+  assert.match(prompt, /Do not downgrade it to vague notes, bookmarks, or a tracking list/i, `${testCase.name}: missing media downgrade guardrail`);
   assert.match(prompt, /Return exactly 3 variants/, `${testCase.name}: missing output contract`);
-  assert.match(prompt, /HIGH UPSIDE/, `${testCase.name}: missing high-upside variant`);
+  assert.match(prompt, /ARTIFACT-FIRST/, `${testCase.name}: missing artifact-first variant`);
   assert.match(prompt, /OPTIONAL MEDIA IDEA/, `${testCase.name}: missing media suggestion contract`);
   assert.match(prompt, /Do not imply the visual exists/, `${testCase.name}: missing media anti-fabrication rule`);
   assert.ok(prompt.includes(testCase.original.trim()), `${testCase.name}: prompt omitted original draft`);
-  if (testCase.rejectedRewrite) {
-    const rejectedAnalysis = analyzePost({
-      ...defaults,
-      text: testCase.rejectedRewrite,
-      audienceKey: testCase.audienceKey,
-      objectiveKey: testCase.objectiveKey,
-    });
 
-    assert.ok(
-      rejectedAnalysis.finalScore < originalAnalysis.finalScore,
-      `${testCase.name}: rejected rewrite should remain lower-scoring than original`,
-    );
+  assert.doesNotMatch(prompt, /CURRENT DRAFT EDGE STATE/, `${testCase.name}: still exposes old score context`);
+  assert.doesNotMatch(prompt, /Aim for Draft Edge/, `${testCase.name}: still chases old target score`);
+  assert.doesNotMatch(prompt, /Hook >=|Payload >=|Audience fit >=/, `${testCase.name}: still optimizes old score trio`);
+  assert.doesNotMatch(prompt, /first line must contain scorer-visible tension/i, `${testCase.name}: still forces scorer-visible tension`);
+
+  if (originalAnalysis.artifactName) {
+    assert.match(prompt, /Every variant must keep this artifact visible/i, `${testCase.name}: missing named-artifact preservation rule`);
   }
+
   assert.ok(
-    rewriteAnalysis.finalScore > originalAnalysis.finalScore,
-    `${testCase.name}: rewrite did not improve score (${rewriteAnalysis.finalScore} <= ${originalAnalysis.finalScore})`,
+    rewriteAnalysis.readerScore > originalAnalysis.readerScore,
+    `${testCase.name}: rewrite did not improve reader pull (${rewriteAnalysis.readerScore} <= ${originalAnalysis.readerScore})`,
+  );
+  assert.ok(
+    rewriteAnalysis.recognition >= originalAnalysis.recognition,
+    `${testCase.name}: rewrite reduced recognition (${rewriteAnalysis.recognition} < ${originalAnalysis.recognition})`,
+  );
+  assert.ok(
+    rewriteAnalysis.specificity >= originalAnalysis.specificity,
+    `${testCase.name}: rewrite reduced specificity (${rewriteAnalysis.specificity} < ${originalAnalysis.specificity})`,
+  );
+  assert.ok(
+    rewriteAnalysis.authenticity >= originalAnalysis.authenticity,
+    `${testCase.name}: rewrite reduced authenticity (${rewriteAnalysis.authenticity} < ${originalAnalysis.authenticity})`,
   );
   assert.ok(
     rewriteAnalysis.risk <= originalAnalysis.risk,
     `${testCase.name}: rewrite increased risk (${rewriteAnalysis.risk} > ${originalAnalysis.risk})`,
   );
-  assert.ok(
-    rewriteAnalysis.payload >= originalAnalysis.payload,
-    `${testCase.name}: rewrite reduced payload (${rewriteAnalysis.payload} < ${originalAnalysis.payload})`,
-  );
-  assert.ok(
-    rewriteAnalysis.actionProbabilities.notInterested <= originalAnalysis.actionProbabilities.notInterested,
-    `${testCase.name}: rewrite increased P(not interested)`,
-  );
 }
+
+const generatedShape = analyzePost({
+  ...defaults,
+  text: `The problem is not using models.
+
+It's keeping up with how fast they change.`,
+  audienceKey: 'builders',
+  objectiveKey: 'replies',
+});
+const livedShape = analyzePost({
+  ...defaults,
+  text: SAMPLE_POST,
+  audienceKey: 'builders',
+  objectiveKey: 'replies',
+});
+
+assert.ok(livedShape.traits.hasArtifact, 'sample draft should foreground an artifact');
+assert.equal(livedShape.artifactName, 'model cheat sheet', 'sample draft should extract the named artifact');
+assert.ok(livedShape.traits.hasLivedRecognition, 'sample draft should read as lived recognition');
+assert.ok(livedShape.recognition > generatedShape.recognition, 'lived recognition should beat generic problem framing');
+assert.ok(livedShape.specificity > generatedShape.specificity, 'artifact-first draft should improve specificity');
+assert.ok(livedShape.authenticity > generatedShape.authenticity, 'firsthand draft should improve authenticity');
+assert.ok(livedShape.readerScore > generatedShape.readerScore, 'human draft should beat generic generated shape');
 
 const templateDraft = analyzePost({
   ...defaults,
@@ -155,74 +172,7 @@ It is knowing where a workflow breaks before an agent runs.`,
 });
 
 assert.ok(templateDraft.traits.hasAiTemplate, 'template draft should trigger AI-template detection');
-assert.ok(templateDraft.novelty <= plainDraft.novelty - 8, 'AI-template phrasing should reduce novelty');
-assert.ok(templateDraft.finalScore < plainDraft.finalScore, 'AI-template phrasing should not improve final score');
+assert.ok(templateDraft.authenticity < plainDraft.authenticity, 'AI-template phrasing should reduce authenticity');
+assert.ok(templateDraft.readerScore < plainDraft.readerScore, 'AI-template phrasing should not improve reader pull');
 
-const boxDraft = analyzePost({
-  ...defaults,
-  text: `I watched a handoff box break the review loop.
-
-The failure was not speed.
-
-It was where automation stopped.`,
-  audienceKey: 'builders',
-  objectiveKey: 'replies',
-});
-const bagDraft = analyzePost({
-  ...defaults,
-  text: `I watched a handoff bag break the review loop.
-
-The failure was not speed.
-
-It was where automation stopped.`,
-  audienceKey: 'builders',
-  objectiveKey: 'replies',
-});
-
-assert.equal(boxDraft.hook, bagDraft.hook, 'words ending in x should not count as numeric proof');
-assert.equal(boxDraft.payload, bagDraft.payload, 'words ending in x should not increase payload');
-assert.equal(boxDraft.novelty, bagDraft.novelty, 'words ending in x should not increase novelty');
-
-const sampleAnalysis = analyzePost({
-  ...defaults,
-  text: SAMPLE_POST,
-  audienceKey: 'builders',
-  objectiveKey: 'replies',
-});
-const chatGptVariants = [
-  `Most AI workflows break at the handoff, not the generation step.
-
-Speed disappears fast when human judgment leaves the loop too early.
-
-Review loops, evals, and clear stop conditions matter more than squeezing out another few seconds of automation.`,
-  `The failure mode in most AI workflows isn’t slow output — it’s a bad handoff.
-
-One unchecked step can wipe out the speed gain from the whole workflow.
-
-That’s why review loops, evals, and knowing where automation stops matter more than raw throughput.`,
-  `Most AI products optimize for speed, but the risk shows up at the handoff.
-
-A workflow that runs fast without human judgment in the loop can fail harder than a slower one.
-
-Review loops, evals, and explicit stop conditions are what keep automation from undoing its own gains.`,
-];
-
-for (const [index, variant] of chatGptVariants.entries()) {
-  const variantAnalysis = analyzePost({
-    ...defaults,
-    text: variant,
-    audienceKey: 'builders',
-    objectiveKey: 'replies',
-  });
-
-  assert.ok(
-    variantAnalysis.hook > sampleAnalysis.hook,
-    `ChatGPT sample variant ${index + 1} should improve the hook when line 1 carries tension`,
-  );
-  assert.ok(
-    variantAnalysis.finalScore >= sampleAnalysis.finalScore,
-    `ChatGPT sample variant ${index + 1} should not score below the original`,
-  );
-}
-
-console.log(`Prompt contract passed ${cases.length} rewrite scenarios.`);
+console.log(`Reader prompt contract passed ${cases.length} rewrite scenarios.`);

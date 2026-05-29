@@ -272,19 +272,16 @@ function App() {
     () => analyzePost({ text, audienceKey, objectiveKey, hasMedia, hasPremium, linkMode, timeWindow, sourceMode, formatMode }),
     [text, audienceKey, objectiveKey, hasMedia, hasPremium, linkMode, timeWindow, sourceMode, formatMode],
   );
-  const targetScore = analysis.scoreCeiling.target;
-  const grade = analysis.finalScore > 88 ? 'S' : analysis.finalScore > 78 ? 'A' : analysis.finalScore > 66 ? 'B' : analysis.finalScore > 52 ? 'C' : 'D';
-  const readiness = analysis.finalScore >= targetScore ? 'ready' : analysis.finalScore >= targetScore - 6 ? 'pass' : 'rework';
-  const readinessLabel = readiness === 'ready' ? `Ready for ${analysis.format.short}` : readiness === 'pass' ? 'Close to target' : 'Needs repositioning';
-  const reachBand = `${analysis.lowReach.toLocaleString()}–${analysis.highReach.toLocaleString()}`;
-  const primaryActionKey = objectiveKey === 'replies' ? 'reply' : objectiveKey === 'bookmarks' ? 'bookmark' : objectiveKey === 'reposts' ? 'repost' : 'click';
-  const isShortDraft = text.trim().length < 80;
+  const readerScore = analysis.readerScore;
+  const grade = readerScore > 88 ? 'S' : readerScore > 78 ? 'A' : readerScore > 66 ? 'B' : readerScore > 52 ? 'C' : 'D';
+  const readiness = readerScore >= 78 ? 'ready' : readerScore >= 64 ? 'pass' : 'rework';
+  const readinessLabel = readiness === 'ready' ? 'Human enough to test' : readiness === 'pass' ? 'Has a human angle' : 'Needs reader recognition';
 
-  const topFixes = analysis.suggestions.slice(0, 3);
   const signalMetrics = [
-    { label: 'Hook', value: analysis.hook },
-    { label: 'Payload', value: analysis.payload },
-    { label: 'Audience fit', value: analysis.audienceFit },
+    { label: 'Recognition', value: analysis.recognition },
+    { label: 'Specificity', value: analysis.specificity },
+    { label: 'Conversation potential', value: analysis.conversationPotential },
+    { label: 'Authenticity', value: analysis.authenticity },
     { label: 'Risk', value: analysis.risk, inverted: true },
   ];
   const weakSpots = signalMetrics
@@ -295,61 +292,78 @@ function App() {
     .filter((metric) => metric.score < 64)
     .sort((a, b) => a.score - b.score)
     .slice(0, 3);
-  const valueScore = Math.round((analysis.payload + analysis.audienceFit + analysis.formatFit) / 3);
-  const riskScore = Math.round(100 - analysis.risk);
   const signalBuckets = [
     {
-      label: 'Hook',
-      value: analysis.hook,
-      detail: analysis.hook >= 72 ? 'Opening has clear tension.' : 'First line needs a sharper claim or failure point.',
+      label: 'Recognition',
+      value: analysis.recognition,
+      detail: analysis.recognition >= 72 ? 'The reader can see their own problem.' : 'Name the frustration in plainer, lived language.',
     },
     {
-      label: 'Value',
-      value: valueScore,
-      detail: valueScore >= 72 ? 'The post has useful substance.' : 'Add proof, a concrete example, or a clearer mechanism.',
+      label: 'Specificity',
+      value: analysis.specificity,
+      detail: analysis.specificity >= 72 ? 'There is a concrete object or observation.' : 'Bring forward the artifact, example, or thing you made.',
+    },
+    {
+      label: 'Authenticity',
+      value: analysis.authenticity,
+      detail: analysis.authenticity >= 72 ? 'The voice feels written, not generated.' : 'Cut template cadence and abstract audience claims.',
+    },
+    {
+      label: 'Conversation potential',
+      value: analysis.conversationPotential,
+      detail: analysis.conversationPotential >= 72 ? 'There is a real opinion gap.' : 'Make a claim someone could discuss without bait.',
     },
     {
       label: 'Risk',
-      value: riskScore,
-      detail: riskScore >= 72 ? 'Low distribution drag.' : 'Reduce bait, generic phrasing, links, or keyword stacking.',
+      value: 100 - analysis.risk,
+      detail: analysis.risk <= 28 ? 'Low growth-hack residue.' : 'Reduce bait, generic phrasing, links, or keyword stacking.',
     },
   ];
   const impactCards = [
     {
-      title: 'Add real proof',
-      lift: '+6-10',
-      detail: analysis.traits.hasFirsthandProof ? 'Already present. Keep it specific.' : 'Add one observed result, number, before/after, or lived scene.',
-      active: !analysis.traits.hasFirsthandProof,
+      title: 'Make it recognizable',
+      lift: 'High',
+      detail: analysis.recognition >= 70 ? 'The reader problem is visible. Keep the opening plain.' : 'Start with the frustration a real reader already has.',
+      active: analysis.recognition < 70,
     },
     {
-      title: 'Attach a visual artifact',
-      lift: '+4-7',
-      detail: hasMedia ? 'Media is marked attached. Make it prove the point.' : analysis.mediaIdea,
-      active: !hasMedia,
+      title: 'Name the artifact',
+      lift: 'High',
+      detail: analysis.traits.hasArtifact ? 'The object is present. Make sure it is central to the story.' : 'If there is a tool, sheet, demo, table, or example, make it the post.',
+      active: !analysis.traits.hasArtifact,
     },
     {
-      title: 'Sharpen line 1',
-      lift: '+2-4',
-      detail: analysis.hook >= 72 ? 'Already solid. Do not over-optimize it.' : 'Lead with the failure, risk, or contrarian claim.',
-      active: analysis.hook < 72,
+      title: 'Sound less generated',
+      lift: 'Medium',
+      detail: analysis.authenticity >= 70 ? 'Voice is clean enough. Do not polish it into a template.' : 'Use the sentence you would say to another person.',
+      active: analysis.authenticity < 70,
     },
   ];
-  const bestMove = impactCards.find((card) => card.active) ?? impactCards[0];
-  const wordingCanHelp = analysis.hook < 72 || analysis.risk > 32 || analysis.formatFit < 68 || analysis.payload < 70;
+  const bestMove = analysis.readerSuggestions[0] ?? impactCards.find((card) => card.active) ?? {
+    title: 'Do not over-polish',
+    detail: 'The human angle is already clear. Test the post, or add real proof or media only if it exists.',
+  };
+  const wordingCanHelp =
+    analysis.recognition < 72 ||
+    analysis.specificity < 68 ||
+    analysis.conversationPotential < 66 ||
+    analysis.authenticity < 72 ||
+    analysis.risk > 32;
   const diagnostic = `X Edge Lab diagnostic
 
-Draft Edge: ${Math.round(analysis.finalScore)}/100 (${readinessLabel})
+Reader Pull: ${Math.round(readerScore)}/100 (${readinessLabel})
 Audience: ${analysis.audience.label}
 Format: ${analysis.format.label}
-Ceiling: ${analysis.scoreCeiling.label} (${analysis.scoreCeiling.target}+)
 
 Best next move: ${bestMove.title}
 ${bestMove.detail}
 
 Signals:
-- Hook: ${Math.round(analysis.hook)}/100
-- Value: ${valueScore}/100
-- Risk safety: ${riskScore}/100
+- Recognition: ${Math.round(analysis.recognition)}/100
+- Specificity: ${Math.round(analysis.specificity)}/100
+- Conversation Potential: ${Math.round(analysis.conversationPotential)}/100
+- Authenticity: ${Math.round(analysis.authenticity)}/100
+- Risk safety: ${Math.round(100 - analysis.risk)}/100
 
 Missing evidence: ${analysis.evidenceGaps.length ? analysis.evidenceGaps.join(', ') : 'None obvious'}
 Media idea: ${analysis.mediaIdea}`;
@@ -429,16 +443,16 @@ Media idea: ${analysis.mediaIdea}`;
         <header className="quickHeader">
           <div className="brand" aria-label="X Edge Lab">
             <img src="/mark.svg" alt="" aria-hidden="true" />
-            <div className="brandCopy">
-              <b>X Edge Lab</b>
-              <p>Paste a post. Find the bottleneck. Leave.</p>
-            </div>
+          <div className="brandCopy">
+            <b>X Edge Lab</b>
+            <p>Paste a post. Find the human angle. Leave.</p>
+          </div>
           </div>
           <div className={`quickScore ${readiness}`}>
-            <strong>{Math.round(analysis.finalScore)}</strong>
+            <strong>{Math.round(readerScore)}</strong>
             <div>
-              <span>Draft Edge · {grade}</span>
-              <meter min="0" max="100" value={analysis.finalScore} aria-label="Draft Edge score" />
+              <span>Reader Pull · {grade}</span>
+              <meter min="0" max="100" value={readerScore} aria-label="Reader Pull diagnostic" />
             </div>
           </div>
         </header>
@@ -447,8 +461,8 @@ Media idea: ${analysis.mediaIdea}`;
           <div className="quickComposer">
             <div className="quickComposerHead">
               <div>
-                <h1>Post scorer</h1>
-                <p>{readinessLabel} · Ceiling {targetScore}+ · Reach {reachBand}</p>
+                <h1>Reader check</h1>
+                <p>{readinessLabel} · Recognition {Math.round(analysis.recognition)} · Specificity {Math.round(analysis.specificity)}</p>
               </div>
               <MotionButton type="button" onClick={() => setText(SAMPLE_POST)}>
                 <RotateCcw size={16} aria-hidden="true" />
@@ -502,12 +516,12 @@ Media idea: ${analysis.mediaIdea}`;
               {wordingCanHelp ? (
                 <MotionButton className="primaryAction" type="button" onClick={handleCopyAiBrief}>
                   {aiBriefCopied ? <Check size={16} aria-hidden="true" /> : <Sparkles size={16} aria-hidden="true" />}
-                  {aiBriefCopied ? 'Prompt copied' : 'Generate rewrite prompt'}
+                  {aiBriefCopied ? 'Prompt copied' : 'Generate human rewrite prompt'}
                 </MotionButton>
               ) : (
                 <div className="aiNotUseful">
                   <b>Wording is not the bottleneck</b>
-                  <p>Add evidence before asking AI to rewrite.</p>
+                  <p>{analysis.traits.hasArtifact ? 'The human angle is already clear. Add proof or media only if it exists.' : 'Add a real artifact, example, or observation before asking AI to rewrite.'}</p>
                 </div>
               )}
               <MotionButton type="button" onClick={handleCopyDiagnostic}>
@@ -556,9 +570,9 @@ Media idea: ${analysis.mediaIdea}`;
               />
             </div>
             <div className="controlGroup">
-              <LabelWithHelp label="Optimize for" tip={HELP.optimizeFor}>Goal</LabelWithHelp>
+              <LabelWithHelp label="Reader action lens" tip={HELP.optimizeFor}>Action lens</LabelWithHelp>
               <FieldSelect
-                ariaLabel="Goal"
+                ariaLabel="Reader action lens"
                 value={objectiveKey}
                 onValueChange={setObjectiveKey}
                 options={Object.entries(OBJECTIVES).map(([key, objective]) => ({ value: key, label: objective.label }))}
@@ -605,7 +619,7 @@ Media idea: ${analysis.mediaIdea}`;
         </details>
 
         <footer className="quickFooter">
-          <span>Draft-readiness simulator, not a virality oracle.</span>
+          <span>Reader-psychology workbench, not a virality oracle.</span>
           <a href="https://github.com/xai-org/x-algorithm" target="_blank" rel="noreferrer">
             Reference <ArrowUpRight size={14} aria-hidden="true" />
           </a>

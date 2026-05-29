@@ -5,11 +5,11 @@ import {
   Repeat2,
 } from 'lucide-react';
 
-const SAMPLE_POST = `Most LLM products optimize for finishing the task fast.
+const SAMPLE_POST = `I realized I was spending more time remembering model updates than actually using them.
 
-Keep human judgment in the loop while agents run the workflow — one bad handoff can wipe out the speed gain.
+So I built a model cheat sheet.
 
-That means review loops, evals, and knowing when not to add automation.`;
+Now I can compare what each model is good at before I open a dozen tabs.`;
 
 const AUDIENCES = {
   general: {
@@ -140,18 +140,19 @@ const DETAIL_TABS = [
 ];
 
 const HELP = {
-  draftEdge: 'Draft-quality and distribution-readiness score inspired by x-algorithm’s weighted action scores — not a viral prediction. 100 is not the expected target. Fact-light drafts are strong around 74+, while 82+ usually requires proof, numbers, or firsthand evidence.',
+  readerPull: 'A reader-psychology diagnostic: recognition, specificity, conversation potential, and authenticity. It is not a virality prediction.',
   reach: 'Rough impression band if selected — not a guarantee. Depends on audience size, timing, and competition.',
-  readiness: 'How close the draft is to posting without another rewrite pass.',
-  hook: 'Draft readability signal only. Phoenix does not use hand-engineered hook scores.',
-  payload: 'Whether the post carries a specific example or proof. Abstract advice scores low here.',
-  audienceFit: 'Rough topic-language check for your scenario. Not a feature in the real ranker.',
-  risk: 'Distribution drag from root links, bait phrasing, hashtag stuffing, or vague claims. Lower is better.',
-  weakSpots: 'Heuristic signals below 64% — the biggest levers to improve before posting.',
-  aiBrief: 'Copies a tighten-my-draft prompt for your AI assistant. It targets the realistic score band for the facts provided and deliberately avoids engagement hacks.',
+  readiness: 'How close the draft is to feeling written by a person for a recognizable reader problem.',
+  recognition: 'Whether the reader immediately sees their own problem, frustration, or identity in the post.',
+  specificity: 'Whether the post contains a real object, artifact, observation, example, number, or firsthand detail.',
+  conversationPotential: 'Whether the post creates a genuine opinion gap people can respond to without bait.',
+  authenticity: 'Whether the writing sounds lived and plain instead of optimized by a post generator.',
+  risk: 'Distribution and voice drag from root links, bait phrasing, hashtag stuffing, keyword stacks, or vague claims. Lower is better.',
+  weakSpots: 'Reader signals below 64% — the biggest levers to improve before posting.',
+  aiBrief: 'Copies a human rewrite prompt for your AI assistant. It optimizes for recognition, specificity, conversation potential, and authenticity.',
   formatMode: 'The kind of post you are trying to write. This changes how the simulator reads upside: story, tactical, question, one-liner, contrarian, or insight.',
   scoreCeiling: 'Why the app may not ask for a bigger rewrite. Without real proof, numbers, screenshots, timing, or author graph, the honest ceiling is limited.',
-  pathTo90: 'What would unlock higher score bands. Wording can improve a draft, but near-perfect scores need real evidence and sometimes outside-model upside.',
+  pathTo90: 'What would unlock stronger reader pull. Wording can help, but the biggest gains need real evidence and sometimes outside-model upside.',
   outsideModel: 'Viral posts can win through author reputation, topic heat, humor, controversy, social proof, or timing. The app cannot observe those signals from draft text alone.',
   pLike: 'Heuristic P(favorite) — one of the actions Phoenix predicts.',
   pReply: 'Heuristic P(reply). Your “Optimize for” setting changes its weight, like the real weighted scorer.',
@@ -170,7 +171,7 @@ const HELP = {
   mix: 'Candidate pool mix. Balanced splits Thunder/Phoenix; In-network or Discovery tilts one direction.',
   timing: 'When you post relative to audience activity in the simulation.',
   links: 'Root-post links often hurt reach. Putting the link in a reply usually performs better.',
-  optimizeFor: 'Which action the ranker weights highest when comparing your post to others.',
+  optimizeFor: 'Which reader action lens to keep in mind after the post feels human.',
   media: 'An attached image or video adds dwell and bookmark signal in the model.',
   premium: 'Premium accounts get a small distribution boost in this simulation.',
   pipelineHome: 'Builds the viewer context — who they follow, recent actions, and session goals.',
@@ -201,9 +202,10 @@ const PROBABILITY_HELP = {
 };
 
 const SIGNAL_HELP = {
-  Hook: HELP.hook,
-  Payload: HELP.payload,
-  'Audience fit': HELP.audienceFit,
+  Recognition: HELP.recognition,
+  Specificity: HELP.specificity,
+  'Conversation potential': HELP.conversationPotential,
+  Authenticity: HELP.authenticity,
   Risk: HELP.risk,
 };
 
@@ -282,6 +284,20 @@ function analyzePost({ text, audienceKey, objectiveKey, hasMedia, hasPremium, li
   const hasFirstPerson = /(?:^|\s)(?:i|we|our|my)\b/i.test(clean);
   const hasBeforeAfter = /before .{8,80} after/i.test(clean);
   const hasMediaCue = /screenshot|screen shot|diagram|chart|graph|table|image|photo|video|demo|recording|artifact|rubric|dashboard|report/i.test(lower);
+  const hasArtifact =
+    /(?:^|\s)(?:i|we|our team|my team) (?:built|made|created|launched|published|wrote|shipped|designed)/i.test(clean) ||
+    /\b(?:artifact|cheat sheet|cheatsheet|spreadsheet|dashboard|tool|demo|repo|rubric|framework|map|calculator|template|guide|notebook|worksheet|checklist|screen|chart|table|report)\b/i.test(lower);
+  const artifactMatches = [
+    ...clean.matchAll(/\b(?:model cheat sheet|cheat sheet|cheatsheet|spreadsheet|dashboard|debug view|tool|demo|repo|rubric|framework|map|calculator|template|guide|notebook|worksheet|checklist|screen|chart|table|report)\b/gi),
+  ].map((match) => match[0]);
+  const artifactName = artifactMatches[0] || (hasArtifact ? 'the artifact/object from the draft' : '');
+  const hasEverydayFriction =
+    /\b(?:spending more time|remembering|keeping up|keep up|tracking|track|forgot|forget|forgetting|lost|hard to know|hard to tell|which model|model updates?|model changes?|actually using|using them|breaks?|problem|annoying|messy|can't tell|cannot tell|stopped trusting)\b/i.test(lower);
+  const hasLivedRecognition =
+    hasFirstPerson &&
+    /\b(?:realized|noticed|kept|found|learned|spending|started|built|made|needed|couldn't|could not|stopped|wrote|using|remembering|tracking|checking)\b/i.test(lower);
+  const hasOpinionGap =
+    /(?:not .+ but|not .+\.|instead|wrong|actually|more .+ than|less .+ than|the mistake|the hard part|the problem)/i.test(lower);
   const hashtags = (clean.match(/#/g) || []).length;
   const mentions = (clean.match(/(^|\s)@/g) || []).length;
   const hasExternalLink = /(https?:\/\/|www\.)/i.test(clean) || linkMode === 'root';
@@ -363,6 +379,64 @@ function analyzePost({ text, audienceKey, objectiveKey, hasMedia, hasPremium, li
       (hasAbstractVoice ? 16 : 0) +
       (hasTemplateShape ? 10 : 0) +
       (clean.length > 1100 ? 8 : 0),
+  );
+  const recognition = clamp(
+    30 +
+      (hasEverydayFriction ? 24 : 0) +
+      (hasLivedRecognition ? 16 : 0) +
+      (hasFirstPerson ? 8 : 0) +
+      (hasTension ? 8 : 0) +
+      (hasConcreteDetail ? 8 : 0) +
+      (hasArtifact ? 6 : 0) -
+      (hasAbstractVoice ? 14 : 0) -
+      (hasSlop ? 18 : 0) -
+      (hasAiTemplate ? 16 : 0) -
+      (keywordStuffing ? 8 : 0) -
+      (hasEngagementBait ? 10 : 0),
+  );
+  const specificity = clamp(
+    26 +
+      (hasArtifact ? 22 : 0) +
+      (hasFirsthandProof ? 20 : 0) +
+      (hasConcreteDetail ? 16 : 0) +
+      (hasNumbers ? 8 : 0) +
+      (hasMediaCue ? 10 : 0) +
+      (hasBeforeAfter ? 8 : 0) -
+      (hasAbstractVoice ? 10 : 0) -
+      (hasSlop ? 12 : 0) -
+      (keywordStuffing ? 8 : 0),
+  );
+  const conversationPotential = clamp(
+    28 +
+      (hasOpinionGap ? 18 : 0) +
+      (hasGroundedOpinion ? 16 : 0) +
+      (hasTension ? 10 : 0) +
+      (hasArtifact ? 10 : 0) +
+      (hasQuestion && !hasEngagementBait ? 8 : 0) +
+      (hasEverydayFriction ? 6 : 0) -
+      (hasEngagementBait ? 18 : 0) -
+      (hasAbstractVoice ? 10 : 0) -
+      (hasSlop ? 10 : 0),
+  );
+  const authenticity = clamp(
+    42 +
+      (hasLivedRecognition ? 18 : 0) +
+      (hasFirstPerson ? 10 : 0) +
+      (hasArtifact ? 8 : 0) +
+      (hasConcreteDetail ? 6 : 0) -
+      (hasSlop ? 22 : 0) -
+      (hasAiTemplate ? 18 : 0) -
+      (hasAbstractVoice ? 12 : 0) -
+      (keywordStuffing ? 12 : 0) -
+      (hasEngagementBait ? 10 : 0) -
+      (hasListicle ? 6 : 0),
+  );
+  const readerScore = clamp(
+    recognition * 0.32 +
+      specificity * 0.24 +
+      conversationPotential * 0.22 +
+      authenticity * 0.22 -
+      risk * 0.05,
   );
   const formatFit = clamp(
     formatMode === 'story'
@@ -485,6 +559,14 @@ function analyzePost({ text, audienceKey, objectiveKey, hasMedia, hasPremium, li
   if (!hasMedia) suggestions.push({ title: 'Attach one visual proof point', detail: 'A diagram, screenshot, or tiny table gives the model more dwell and bookmark signal.' });
   if (formatFit < 58) suggestions.push({ title: `Commit to the ${format.short.toLowerCase()} format`, detail: `Right now it only partly reads like a ${format.label.toLowerCase()} post. Change the structure or pick a better format mode.` });
 
+  const readerSuggestions = [];
+  if (recognition < 70) readerSuggestions.push({ title: 'Make the problem recognizable', detail: 'Open with the frustration in plain language so the reader thinks, “I have that problem too.”' });
+  if (specificity < 68) readerSuggestions.push({ title: 'Put a real object on the page', detail: 'Name the artifact, example, observation, or thing you made. Humans treat that as the story, not support material.' });
+  if (authenticity < 70) readerSuggestions.push({ title: 'Sound more lived', detail: 'Use the sentence you would say to another person. Cut generator cadence, keyword stacks, and abstract “teams/products” claims.' });
+  if (conversationPotential < 66) readerSuggestions.push({ title: 'Create a real opinion gap', detail: 'Make a defensible claim someone could agree or disagree with. Do not bolt on “thoughts?” or a broad CTA.' });
+  if (risk > 38) readerSuggestions.push({ title: 'Remove growth-hacker residue', detail: 'Drop bait, root links, hashtags, and over-optimized phrasing before asking for a rewrite.' });
+  if (!hasArtifact && hasEverydayFriction) readerSuggestions.push({ title: 'Attach the artifact if it exists', detail: 'If you built a tool, chart, sheet, or demo, make it central. That is often the most interesting part.' });
+
   const scoreCeiling = hasFirsthandProof
     ? {
         label: 'Proof-backed ceiling',
@@ -562,6 +644,12 @@ function analyzePost({ text, audienceKey, objectiveKey, hasMedia, hasPremium, li
     novelty,
     payload,
     phoenixScore,
+    readerScore,
+    recognition,
+    specificity,
+    conversationPotential,
+    authenticity,
+    readerSuggestions: readerSuggestions.slice(0, 5),
     risk,
     source,
     sourceScore,
@@ -573,7 +661,8 @@ function analyzePost({ text, audienceKey, objectiveKey, hasMedia, hasPremium, li
     evidenceGaps,
     pathTo90,
     mediaIdea,
-    traits: { hasExternalLink, hasQuestion, hasSlop, hasAiTemplate, hasAbstractVoice, hasGroundedOpinion, hasConcreteDetail, hasFirsthandProof, hasTension, keywordStuffing, keywordStackLine, hasListicle, hasEngagementBait },
+    artifactName,
+    traits: { hasExternalLink, hasQuestion, hasSlop, hasAiTemplate, hasAbstractVoice, hasGroundedOpinion, hasConcreteDetail, hasFirsthandProof, hasTension, keywordStuffing, keywordStackLine, hasListicle, hasEngagementBait, hasArtifact, hasEverydayFriction, hasLivedRecognition },
   };
 }
 
@@ -597,57 +686,53 @@ function buildAiOptimizePrompt({
   const format = FORMAT_MODES[formatMode] || FORMAT_MODES.insight;
   const failingSignals = analysis
     ? [
-        ['Hook', analysis.hook, 70],
-        ['Payload', analysis.payload, 70],
-        ['Audience fit', analysis.audienceFit, 68],
+        ['Recognition', analysis.recognition, 70],
+        ['Specificity', analysis.specificity, 68],
+        ['Conversation Potential', analysis.conversationPotential, 66],
+        ['Authenticity', analysis.authenticity, 70],
         ['Risk', analysis.risk, 32, true],
       ].filter(([, value, target, inverted]) => (inverted ? value > target : value < target))
     : [];
   const failedChecks = analysis?.filters
     .filter((filterItem) => filterItem.status !== 'pass')
     .map((filterItem) => `- ${filterItem.title}: ${filterItem.detail}`);
-  const priorityFixes = analysis?.suggestions
+  const priorityFixes = (analysis?.readerSuggestions ?? analysis?.suggestions ?? [])
     .slice(0, 4)
     .map((suggestion) => `- ${suggestion.title}: ${suggestion.detail}`);
-  const primaryAction =
+  const readerAction =
     objectiveKey === 'replies'
-      ? 'reply probability: add a specific, non-bait tension point people can respond to'
+      ? 'replies: create a genuine opinion gap people can respond to without bait'
       : objectiveKey === 'bookmarks'
-        ? 'bookmark probability: make the post useful enough to save with a compact lesson or checklist-free rule'
+        ? 'bookmarks: make the artifact, example, or rule useful enough to save'
         : objectiveKey === 'reposts'
-          ? 'repost probability: make the claim portable, sharp, and easy to quote without sounding generic'
-          : 'profile-click probability: make the reader want the author context without adding a sales CTA';
-  const scoreContext = analysis
-    ? `CURRENT DRAFT EDGE STATE
-- Draft Edge: ${Math.round(analysis.finalScore)}/100
-- Hook: ${Math.round(analysis.hook)}/100
-- Payload: ${Math.round(analysis.payload)}/100
-- Audience fit: ${Math.round(analysis.audienceFit)}/100
-- Format fit (${analysis.format.label}): ${Math.round(analysis.formatFit)}/100
+          ? 'reposts: make the claim portable enough to quote without sounding manufactured'
+          : 'profile visits: make the reader want the author context without adding a sales CTA';
+  const diagnosisContext = analysis
+    ? `READER DIAGNOSIS
+- Reader pull: ${Math.round(analysis.readerScore)}/100
+- Recognition: ${Math.round(analysis.recognition)}/100
+- Specificity: ${Math.round(analysis.specificity)}/100
+- Conversation Potential: ${Math.round(analysis.conversationPotential)}/100
+- Authenticity: ${Math.round(analysis.authenticity)}/100
 - Risk drag: ${Math.round(analysis.risk)}/100
-- P(reply): ${Math.round(analysis.actionProbabilities.reply)}/100
-- P(repost): ${Math.round(analysis.actionProbabilities.repost)}/100
-- P(bookmark): ${Math.round(analysis.actionProbabilities.bookmark)}/100
-- P(not interested): ${Math.round(analysis.actionProbabilities.notInterested)}/100
+- Format fit (${analysis.format.label}): ${Math.round(analysis.formatFit)}/100
 `
     : '';
-  const scoreTarget = String(analysis?.scoreCeiling?.target ?? (analysis?.traits?.hasFirsthandProof ? 82 : 74));
-  const targetContext = `TARGETS TO OPTIMIZE FOR
-- Beat the current Draft Edge score when the facts allow it; do not invent details just to reach a number.
-- Aim for Draft Edge >= ${scoreTarget} from the existing facts. Only chase 82+ if the draft already includes real proof, numbers, or firsthand evidence.
-- Hook >= 70, Payload >= 70, Audience fit >= 68.
-- Format fit >= 68 for ${format.label.toLowerCase()}: ${format.help}
-- Risk <= 32 and P(not interested) <= 22.
-- Optimize primarily for ${objective.label.toLowerCase()}: ${primaryAction}.
+  const targetContext = `WHAT TO OPTIMIZE FOR
+- Recognition: the reader should immediately think, "I have that problem too."
+- Specificity: foreground the real object, artifact, observation, example, or mechanism.
+- Conversation Potential: create a genuine opinion gap, not a fake question or CTA.
+- Authenticity: sound like a person who noticed or made something, not a growth-hacker prompt.
+- Reader action lens: ${readerAction}.
 - Scenario: ${audience.label} audience, ${source.label.toLowerCase()} source mix, ${timing.label.toLowerCase()}, ${link.label.toLowerCase()}, ${format.label.toLowerCase()} format, media ${hasMedia ? 'attached' : 'not attached'}, premium ${hasPremium ? 'on' : 'off'}.
-${analysis?.scoreCeiling ? `- Realistic ceiling: ${analysis.scoreCeiling.label}, around ${analysis.scoreCeiling.target}+ unless I add real evidence. ${analysis.scoreCeiling.detail}` : ''}
-${analysis?.scoreCeiling?.lift ? `- Expected lift from wording alone: ${analysis.scoreCeiling.lift}` : ''}
-${analysis?.evidenceGaps?.length ? `- Missing evidence that would raise the ceiling: ${analysis.evidenceGaps.join(', ')}.` : ''}
+${analysis?.traits?.hasArtifact ? '- An artifact/object is present. Treat it as the story, not as supporting evidence.' : '- If the original contains or implies an artifact/object, bring it forward. If it does not, do not invent one.'}
+${analysis?.artifactName ? `- The artifact to preserve is: ${analysis.artifactName}. Every variant must keep this artifact visible unless the original draft itself removes it.` : ''}
+${analysis?.evidenceGaps?.length ? `- Missing evidence that would strengthen the post if true: ${analysis.evidenceGaps.join(', ')}.` : ''}
 `;
   const weakContext = [
     failingSignals.length
-      ? `WEAK SIGNALS TO FIX\n${failingSignals
-          .map(([label, value, target, inverted]) => `- ${label}: ${Math.round(value)}/100 ${inverted ? `must drop to <= ${target}` : `must rise to >= ${target}`}`)
+      ? `WEAK READER SIGNALS\n${failingSignals
+          .map(([label, value, target, inverted]) => `- ${label}: ${Math.round(value)}/100 ${inverted ? `should drop below ${target}` : `should feel stronger than ${target}`}`)
           .join('\n')}`
       : '',
     priorityFixes?.length ? `PRIORITY FIXES\n${priorityFixes.join('\n')}` : '',
@@ -656,43 +741,51 @@ ${analysis?.evidenceGaps?.length ? `- Missing evidence that would raise the ceil
     .filter(Boolean)
     .join('\n\n');
 
-  return `You are rewriting one X post so it gets stronger in my x-algorithm-inspired draft-readiness simulator.
+  return `You are rewriting one X post for human reader psychology, not for a simulator score.
 
-The simulator is based on the public x-algorithm architecture: retrieval, hydration, filters, multi-action prediction, weighted scoring, and negative-action drag. It is not a guarantee of real X reach.
+The goal is to make the right reader feel immediate recognition:
+"Damn, I have that problem too."
 
-Rewrite the draft to fit the selected format and simulator without using engagement hacks.
+Do not reverse-engineer the ranking system. Reverse-engineer the reader.
 
 CURRENT DRAFT
 """
 ${text.trim()}
 """
 
-${scoreContext}${targetContext}${weakContext ? `${weakContext}\n\n` : ''}REWRITE RULES
+${diagnosisContext}${targetContext}${weakContext ? `${weakContext}\n\n` : ''}REWRITE RULES
 - Preserve my facts, point of view, and technical meaning.
 - Do not invent numbers, companies, users, scenes, outcomes, or personal experience.
-- The first line must contain scorer-visible tension using natural language such as problem, risk, fail, break, wrong, not, instead, tradeoff, or but.
-- Prefer 3 to 5 short lines. No bullet list unless the original already needs one.
+- The first line should sound lived, plain, and recognizable. It does not need an aggressive hook word.
+- Prefer identity + recognition + artifact over hook + mechanism + proof + reply trigger.
+- If I built, made, wrote, launched, or found an artifact, make that the center of the story.
+- If the original names an artifact, do not return variants that only describe the problem and omit the artifact. That is a failed rewrite.
+- Use the simplest true sentence over the most optimized sentence.
+- Use only as many lines as the idea needs. Short is good, but do not force a template.
 - Use at most two natural ${audience.short} terms: ${audience.keywords.join(', ')}.
-- Include one concrete mechanism already present in the draft. For AI workflow posts, preserve specifics such as handoff, review loop, eval, stop condition, rollback path, or where automation stops.
+- Include one concrete thing already present in the draft: artifact, example, observation, mechanism, friction, or before/after.
 - Do not add hashtags, root links, broad CTAs, "thoughts?", "agree?", "drop yours", or keyword stacks.
 - Avoid polished AI cadence: "the real unlock", "it's not about X, it's about Y", "game-changer", "supercharge", and generic LinkedIn phrasing.
-- Do not generalize into abstract audience claims like "teams getting value from LLMs..." unless the draft already includes proof about those teams.
-- Avoid this low-scoring shape: "The fastest part of most AI workflows..." followed by generic "teams are..." language. It loses the original tension and concrete mechanism.
+- Do not generalize into abstract audience claims like "teams/products/companies are..." unless the draft already includes proof about them.
+- Avoid the generated-post shape where every sentence sounds engineered to maximize tension.
 - If the draft has no number, named example, or firsthand result, do not fake one. Optimize structure and mechanism instead.
 - If a visual would materially improve the post, suggest one concrete image, screenshot, diagram, table, or artifact I could attach. Do not imply the visual exists. Do not invent results, numbers, or proof.
+- The optional media idea must use the actual artifact when one is named. Do not downgrade it to vague notes, bookmarks, or a tracking list unless those are the named artifact in the draft.
 
 MANDATORY SELF-CHECK BEFORE FINAL
-- Does line 1 include a tension word or equivalent failure/risk framing?
-- Did you preserve a concrete mechanism from the original draft?
-- Did you avoid generic "teams/companies/products are..." abstractions?
-- Would the rewrite clearly improve hook, payload, and audience fit without increasing risk?
+- Would the right reader recognize themselves in the first sentence?
+- Is the artifact, object, observation, or example treated as the story when it exists?
+- If an artifact was named, does every variant still mention it clearly?
+- Does it create a real opinion gap without bait?
+- Does it sound like a person wrote it from lived experience?
+- Did you preserve the facts and avoid fake proof?
 
-Before returning, internally check each variant against the targets. If one would still fail, revise it once more.
+Before returning, internally check each variant against recognition, specificity, conversation potential, and authenticity. If one still sounds like a post generator wrote it, revise it once more.
 
 Return exactly 3 variants:
-1. SAFER: the most reliable simulator improvement without adding facts.
-2. SHARPER: more tension and specificity while preserving the same facts.
-3. HIGH UPSIDE: the boldest version that still avoids fake proof and bait.
+1. RECOGNITION: the plainest version that makes the reader see their own problem.
+2. ARTIFACT-FIRST: the version that foregrounds the real thing built, seen, made, or noticed. If an artifact is named, this variant must mention it directly. If no artifact exists, make it example-first.
+3. OPINION GAP: the sharpest version that still sounds human and avoids fake proof or bait.
 4. OPTIONAL MEDIA IDEA: one concrete visual I could attach, or "None needed".
 
 Put only the post text under the variant labels. Put only one sentence under OPTIONAL MEDIA IDEA. Do not add analysis, explanations, or score guesses.`;

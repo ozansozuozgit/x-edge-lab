@@ -1,22 +1,19 @@
 # X Edge Lab
 
-X Edge Lab is a Vite + React workbench for understanding post ranking mechanics inspired by
-the public [`xai-org/x-algorithm`](https://github.com/xai-org/x-algorithm) repository.
+X Edge Lab is a Vite + React workbench for improving X posts around reader psychology.
 
-The app is a transparent draft-readiness simulator, not a virality predictor. It turns a draft into
-a readable ranking pass and is most useful for comparing variants, spotting distribution risk, and
-understanding why a rewrite may have a limited ceiling without real proof:
+The app is not a virality predictor. It turns a draft into a reader diagnosis and is most useful
+for checking whether the post feels recognizable, specific, discussable, and human:
 
-- candidate source mix: in-network Thunder vs Phoenix-style discovery
-- hydration checks: text, context, media, and audience terms
-- pre-scoring filters: link placement, generic phrasing, completeness, repetition
-- multi-action scores: likes, replies, reposts, bookmarks, clicks, dwell, follows
-- post-format fit: insight, contrarian, story, tactical lesson, specific question, or punchy one-liner
-- final Draft Edge: objective weights, risk drag, format fit, diversity, timing, and account/media context
+- recognition: does the reader immediately see their own problem?
+- specificity: is there a real artifact, object, observation, example, or mechanism?
+- conversation potential: does the post create a genuine opinion gap without bait?
+- authenticity: does it sound like a person wrote it, or like a post generator?
+- risk drag: links, bait, keyword stacks, and generic phrasing that make the draft feel optimized
 
-Viral posts can score low when their winning signal is outside the text: author reputation, topic
-heat, humor, controversy, early social proof, media quality, or timing. The app cannot observe those
-signals, so it should be read as a draft-quality workbench rather than an oracle.
+Viral posts can still win through author reputation, topic heat, humor, controversy, early social
+proof, media quality, or timing. The app cannot observe those signals, so it should be read as a
+writing workbench rather than an oracle.
 
 ## Run
 
