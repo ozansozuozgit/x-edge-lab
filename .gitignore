@@ -6,3 +6,6 @@ dist/
 .env.*
 
 .repoglow
+.vercel
+.env.local
+node_modules
