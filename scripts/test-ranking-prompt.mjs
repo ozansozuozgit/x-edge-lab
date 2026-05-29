@@ -91,15 +91,21 @@ for (const testCase of cases) {
   assert.match(prompt, /Damn, I have that problem too/, `${testCase.name}: missing recognition objective`);
   assert.match(prompt, /Do not invent numbers/, `${testCase.name}: missing anti-fabrication rule`);
   assert.match(prompt, /identity \+ recognition \+ artifact/, `${testCase.name}: missing identity/artifact direction`);
-  assert.match(prompt, /do not return variants that only describe the problem and omit the artifact/i, `${testCase.name}: missing dropped-artifact guardrail`);
-  assert.match(prompt, /If an artifact was named, does every variant still mention it clearly/i, `${testCase.name}: missing artifact self-check`);
+  assert.match(prompt, /do not return a rewrite that only describes the problem and omits the artifact/i, `${testCase.name}: missing dropped-artifact guardrail`);
+  assert.match(prompt, /If an artifact was named, does the final post still mention it clearly/i, `${testCase.name}: missing artifact self-check`);
   assert.match(prompt, /Do not downgrade it to vague notes, bookmarks, or a tracking list/i, `${testCase.name}: missing media downgrade guardrail`);
   assert.match(prompt, /Do not replace a named artifact with a weaker proxy/i, `${testCase.name}: missing proxy replacement guardrail`);
-  assert.match(prompt, /Return exactly 3 variants/, `${testCase.name}: missing output contract`);
-  assert.match(prompt, /ARTIFACT-FIRST/, `${testCase.name}: missing artifact-first variant`);
+  assert.match(prompt, /Return one best rewrite, not options/, `${testCase.name}: missing single-rewrite output contract`);
+  assert.match(prompt, /FINAL POST:/, `${testCase.name}: missing final-post label`);
   assert.match(prompt, /OPTIONAL MEDIA IDEA/, `${testCase.name}: missing media suggestion contract`);
   assert.match(prompt, /Do not imply the visual exists/, `${testCase.name}: missing media anti-fabrication rule`);
   assert.ok(prompt.includes(testCase.original.trim()), `${testCase.name}: prompt omitted original draft`);
+
+  assert.doesNotMatch(prompt, /Return exactly 3 variants/, `${testCase.name}: still asks for variants`);
+  assert.doesNotMatch(prompt, /^\d+\. RECOGNITION:/m, `${testCase.name}: still asks for recognition variant`);
+  assert.doesNotMatch(prompt, /^\d+\. ARTIFACT-FIRST:/m, `${testCase.name}: still asks for artifact variant`);
+  assert.doesNotMatch(prompt, /^\d+\. OPINION GAP:/m, `${testCase.name}: still asks for opinion-gap variant`);
+  assert.match(prompt, /Do not return numbered variants/, `${testCase.name}: missing no-variants guardrail`);
 
   assert.doesNotMatch(prompt, /CURRENT DRAFT EDGE STATE/, `${testCase.name}: still exposes old score context`);
   assert.doesNotMatch(prompt, /Aim for Draft Edge/, `${testCase.name}: still chases old target score`);
@@ -108,8 +114,8 @@ for (const testCase of cases) {
 
   if (originalAnalysis.artifactName) {
     assert.match(prompt, /NON-NEGOTIABLE FACTS TO PRESERVE/, `${testCase.name}: missing required facts section`);
-    assert.match(prompt, /Every variant must keep this artifact visible/i, `${testCase.name}: missing named-artifact preservation rule`);
-    assert.match(prompt, new RegExp(`Every post variant must clearly mention ${originalAnalysis.artifactName}`, 'i'), `${testCase.name}: missing per-variant artifact rule`);
+    assert.match(prompt, /The final post must keep this artifact visible/i, `${testCase.name}: missing named-artifact preservation rule`);
+    assert.match(prompt, new RegExp(`The final post must clearly mention ${originalAnalysis.artifactName}`, 'i'), `${testCase.name}: missing final-post artifact rule`);
     assert.match(prompt, new RegExp(`media idea must feature ${originalAnalysis.artifactName}`, 'i'), `${testCase.name}: missing artifact media rule`);
   }
 

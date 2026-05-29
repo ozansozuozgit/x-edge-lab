@@ -516,7 +516,7 @@ Media idea: ${analysis.mediaIdea}`;
               {wordingCanHelp ? (
                 <MotionButton className="primaryAction" type="button" onClick={handleCopyAiBrief}>
                   {aiBriefCopied ? <Check size={16} aria-hidden="true" /> : <Sparkles size={16} aria-hidden="true" />}
-                  {aiBriefCopied ? 'Prompt copied' : 'Generate human rewrite prompt'}
+                  {aiBriefCopied ? 'Prompt copied' : 'Generate final rewrite prompt'}
                 </MotionButton>
               ) : (
                 <div className="aiNotUseful">

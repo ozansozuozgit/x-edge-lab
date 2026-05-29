@@ -149,7 +149,7 @@ const HELP = {
   authenticity: 'Whether the writing sounds lived and plain instead of optimized by a post generator.',
   risk: 'Distribution and voice drag from root links, bait phrasing, hashtag stuffing, keyword stacks, or vague claims. Lower is better.',
   weakSpots: 'Reader signals below 64% — the biggest levers to improve before posting.',
-  aiBrief: 'Copies a human rewrite prompt for your AI assistant. It optimizes for recognition, specificity, conversation potential, and authenticity.',
+  aiBrief: 'Copies a final rewrite prompt for your AI assistant. It returns one paste-ready post optimized for recognition, specificity, conversation potential, and authenticity.',
   formatMode: 'The kind of post you are trying to write. This changes how the simulator reads upside: story, tactical, question, one-liner, contrarian, or insight.',
   scoreCeiling: 'Why the app may not ask for a bigger rewrite. Without real proof, numbers, screenshots, timing, or author graph, the honest ceiling is limited.',
   pathTo90: 'What would unlock stronger reader pull. Wording can help, but the biggest gains need real evidence and sometimes outside-model upside.',
@@ -727,7 +727,7 @@ function buildAiOptimizePrompt({
   const requiredFactsContext = analysis?.artifactName
     ? `NON-NEGOTIABLE FACTS TO PRESERVE
 - Artifact: ${analysis.artifactName}
-${analysis.artifactLine ? `- Artifact sentence from the draft: "${analysis.artifactLine}"\n` : ''}- Every post variant must clearly mention ${analysis.artifactName}. If a variant drops ${analysis.artifactName}, it is invalid and must be rewritten before you answer.
+${analysis.artifactLine ? `- Artifact sentence from the draft: "${analysis.artifactLine}"\n` : ''}- The final post must clearly mention ${analysis.artifactName}. If the rewrite drops ${analysis.artifactName}, it is invalid and must be rewritten before you answer.
 - The media idea must feature ${analysis.artifactName}. Do not suggest vague notes, bookmarks, update lists, or tracking lists unless that is the artifact named above.
 `
     : '';
@@ -739,7 +739,7 @@ ${analysis.artifactLine ? `- Artifact sentence from the draft: "${analysis.artif
 - Reader action lens: ${readerAction}.
 - Scenario: ${audience.label} audience, ${source.label.toLowerCase()} source mix, ${timing.label.toLowerCase()}, ${link.label.toLowerCase()}, ${format.label.toLowerCase()} format, media ${hasMedia ? 'attached' : 'not attached'}, premium ${hasPremium ? 'on' : 'off'}.
 ${analysis?.traits?.hasArtifact ? '- An artifact/object is present. Treat it as the story, not as supporting evidence.' : '- If the original contains or implies an artifact/object, bring it forward. If it does not, do not invent one.'}
-${analysis?.artifactName ? `- The artifact to preserve is: ${analysis.artifactName}. Every variant must keep this artifact visible unless the original draft itself removes it.` : ''}
+${analysis?.artifactName ? `- The artifact to preserve is: ${analysis.artifactName}. The final post must keep this artifact visible unless the original draft itself removes it.` : ''}
 ${analysis?.evidenceGaps?.length ? `- Missing evidence that would strengthen the post if true: ${analysis.evidenceGaps.join(', ')}.` : ''}
 `;
   const weakContext = [
@@ -772,7 +772,7 @@ ${requiredFactsContext ? `${requiredFactsContext}\n` : ''}${diagnosisContext}${t
 - The first line should sound lived, plain, and recognizable. It does not need an aggressive hook word.
 - Prefer identity + recognition + artifact over hook + mechanism + proof + reply trigger.
 - If I built, made, wrote, launched, or found an artifact, make that the center of the story.
-- If the original names an artifact, do not return variants that only describe the problem and omit the artifact. That is a failed rewrite.
+- If the original names an artifact, do not return a rewrite that only describes the problem and omits the artifact. That is a failed rewrite.
 - Do not replace a named artifact with a weaker proxy like "a running list", "notes", "bookmarks", or "tracking doc".
 - Use the simplest true sentence over the most optimized sentence.
 - Use only as many lines as the idea needs. Short is good, but do not force a template.
@@ -789,20 +789,23 @@ ${requiredFactsContext ? `${requiredFactsContext}\n` : ''}${diagnosisContext}${t
 MANDATORY SELF-CHECK BEFORE FINAL
 - Would the right reader recognize themselves in the first sentence?
 - Is the artifact, object, observation, or example treated as the story when it exists?
-- If an artifact was named, does every variant still mention it clearly?
+- If an artifact was named, does the final post still mention it clearly?
 - Does it create a real opinion gap without bait?
 - Does it sound like a person wrote it from lived experience?
 - Did you preserve the facts and avoid fake proof?
 
-Before returning, internally check each variant against recognition, specificity, conversation potential, and authenticity. If one still sounds like a post generator wrote it, revise it once more.
+Before returning, internally check the rewrite against recognition, specificity, conversation potential, and authenticity. If it still sounds like a post generator wrote it, revise it once more.
 
-Return exactly 3 variants:
-1. RECOGNITION: the plainest version that makes the reader see their own problem${analysis?.artifactName ? ` while still mentioning ${analysis.artifactName}` : ''}.
-2. ARTIFACT-FIRST: the version that foregrounds the real thing built, seen, made, or noticed. ${analysis?.artifactName ? `This variant must directly mention ${analysis.artifactName}.` : 'If no artifact exists, make it example-first.'}
-3. OPINION GAP: the sharpest version that still sounds human and avoids fake proof or bait${analysis?.artifactName ? ` while still mentioning ${analysis.artifactName}` : ''}.
-4. OPTIONAL MEDIA IDEA: one concrete visual I could attach${analysis?.artifactName ? ` featuring ${analysis.artifactName}` : ''}, or "None needed".
+Return one best rewrite, not options.
 
-Put only the post text under the variant labels. Put only one sentence under OPTIONAL MEDIA IDEA. Do not add analysis, explanations, or score guesses.`;
+Output format:
+FINAL POST:
+[the complete rewritten post, ready to paste on X${analysis?.artifactName ? `, with ${analysis.artifactName} clearly included` : ''}]
+
+OPTIONAL MEDIA IDEA:
+[one concrete visual I could attach${analysis?.artifactName ? ` featuring ${analysis.artifactName}` : ''}, or "None needed"]
+
+Do not return numbered variants. Do not use labels like RECOGNITION, ARTIFACT-FIRST, or OPINION GAP. Do not add analysis, explanations, instructions, or score guesses.`;
 }
 
 export {
