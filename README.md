@@ -32,3 +32,11 @@ address it prints, for example `http://192.168.0.217:5173/`.
 ```bash
 npm run build
 ```
+
+<!-- live-demo:start -->
+## Live Demo
+
+- Production URL: https://x-edge-lab.vercel.app
+- Source: https://github.com/ozansozuozgit/x-edge-lab
+
+<!-- live-demo:end -->
